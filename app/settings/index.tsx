@@ -2,29 +2,38 @@ import { Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
+import { toggleHideAmounts, useHideAmounts } from "../../src/components/Amount";
+import { GroupLabel, ListCard } from "../../src/components/Card";
 import { EmptyState } from "../../src/components/EmptyState";
+import { IconTile } from "../../src/components/IconTile";
 import { Screen } from "../../src/components/Screen";
 import { ScreenSkeleton } from "../../src/components/Skeleton";
 import { useSettings } from "../../src/features/settings/queries";
-import { useTheme } from "../../src/theme/tokens";
+import { type as typeScale, useTheme } from "../../src/theme/tokens";
 
 interface Row {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value?: string;
-  href: Href;
-  /** Rendered in the warning colour with an icon, never colour alone. */
+  href?: Href;
+  /** A toggle in place of navigation. */
+  onToggle?: () => void;
+  checked?: boolean;
+  /** Rendered in the expense colour with its own icon tile, never colour alone. */
   destructive?: boolean;
 }
+
+const THEME_LABEL: Record<string, string> = { SYSTEM: "System", LIGHT: "Light", DARK: "Dark" };
 
 export default function SettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const hidden = useHideAmounts();
   const { data, isPending, isError, error, refetch } = useSettings();
 
   if (isPending) {
     return (
-      <Screen scroll={false}>
+      <Screen title="Settings" scroll={false}>
         <ScreenSkeleton />
       </Screen>
     );
@@ -32,7 +41,7 @@ export default function SettingsScreen() {
 
   if (isError) {
     return (
-      <Screen>
+      <Screen title="Settings">
         <EmptyState
           icon="cloud-offline-outline"
           title="Couldn't load your settings"
@@ -44,143 +53,104 @@ export default function SettingsScreen() {
     );
   }
 
-  const sections: { title: string; rows: Row[] }[] = [
+  const name = data.profile.name?.trim() || data.profile.email;
+  const initials = name.split(/[\s@]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const since = new Date(data.profile.createdAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+
+  const groups: { title: string; rows: Row[] }[] = [
     {
-      title: "Account",
-      rows: [
-        {
-          icon: "person-outline",
-          label: "Profile",
-          value: data.profile.name ?? data.profile.email,
-          href: "/settings/profile",
-        },
-      ],
-    },
-    {
-      title: "Presentation",
+      title: "Preferences",
       rows: [
         {
           icon: "color-palette-outline",
-          label: "Appearance & format",
-          value: `${data.preferences.theme.toLowerCase()} · ${data.preferences.dateFormat}`,
+          label: "Appearance",
+          value: THEME_LABEL[data.preferences.theme] ?? data.preferences.theme,
           href: "/settings/preferences",
         },
         {
-          icon: "cash-outline",
-          label: "Base currency",
-          value: data.preferences.baseCurrency,
-          href: "/settings/currency",
+          icon: hidden ? "eye-off-outline" : "eye-outline",
+          label: "Hide amounts on open",
+          value: hidden ? "On" : "Off",
+          onToggle: toggleHideAmounts,
+          checked: hidden,
         },
+        { icon: "calendar-outline", label: "Date format", value: data.preferences.dateFormat, href: "/settings/preferences" },
+        { icon: "cash-outline", label: "Base currency", value: data.preferences.baseCurrency, href: "/settings/currency" },
       ],
     },
     {
       title: "Manage",
       rows: [
-        {
-          icon: "wallet-outline",
-          label: "Accounts",
-          value: String(data.counts.accounts),
-          href: "/accounts",
-        },
-        {
-          icon: "pricetag-outline",
-          label: "Categories",
-          value: String(data.counts.categories),
-          href: "/categories",
-        },
-        {
-          icon: "repeat-outline",
-          label: "Recurring rules",
-          value: String(data.counts.recurring),
-          href: "/recurring",
-        },
+        { icon: "wallet-outline", label: "Accounts", value: String(data.counts.accounts), href: "/accounts" },
+        { icon: "pricetag-outline", label: "Categories", value: String(data.counts.categories), href: "/categories" },
+        { icon: "repeat-outline", label: "Recurring rules", value: String(data.counts.recurring), href: "/recurring" },
       ],
     },
     {
-      title: "Data",
+      title: "Data & privacy",
       rows: [
         {
           icon: "download-outline",
           label: "Export & import",
-          value: `${data.counts.transactions} transactions`,
+          value: `${data.counts.transactions} ${data.counts.transactions === 1 ? "transaction" : "transactions"}`,
           href: "/settings/data",
         },
-        {
-          icon: "trash-outline",
-          label: "Delete account",
-          href: "/settings/danger",
-          destructive: true,
-        },
+        { icon: "trash-outline", label: "Delete account", href: "/settings/danger", destructive: true },
       ],
     },
   ];
 
   return (
-    <Screen>
-      {sections.map((section) => (
-        <View key={section.title} style={{ gap: 8 }}>
-          <Text
-            style={{
-              color: theme.textSubtle,
-              fontSize: 12.5,
-              fontWeight: "600",
-            }}
-          >
-            {section.title}
-          </Text>
+    <Screen title="Settings">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${name}. Profile, member since ${since}.`}
+        onPress={() => router.push("/settings/profile")}
+        style={({ pressed }) => [theme.card, { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 18, opacity: pressed ? 0.85 : 1 }]}
+      >
+        <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.brand }}>
+          <Text style={{ color: theme.onBrand, fontWeight: "700", fontSize: 15 }}>{initials}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={[typeScale.sub, { color: theme.text }]}>{name}</Text>
+          <Text numberOfLines={1} style={[typeScale.footnote, { color: theme.textMuted }]}>Profile · member since {since}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+      </Pressable>
 
-          <View
-            style={{
-              ...theme.card,
-              overflow: "hidden",
-            }}
-          >
-            {section.rows.map((row, index) => (
+      {groups.map((group) => (
+        <View key={group.title} style={{ gap: 8 }}>
+          <GroupLabel>{group.title}</GroupLabel>
+          <ListCard>
+            {group.rows.map((row) => (
               <Pressable
                 key={row.label}
-                accessibilityRole="button"
-                accessibilityLabel={row.value ? `${row.label}, ${row.value}` : row.label}
-                onPress={() => router.push(row.href)}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 14,
-                  paddingHorizontal: 16,
-                  paddingVertical: 14,
-                  borderTopWidth: index === 0 ? 0 : 1,
-                  borderTopColor: theme.fill,
-                }}
+                accessibilityRole={row.onToggle ? "switch" : "button"}
+                accessibilityState={row.onToggle ? { checked: row.checked } : undefined}
+                accessibilityLabel={row.onToggle ? row.label : row.value ? `${row.label}, ${row.value}` : row.label}
+                onPress={row.onToggle ?? (() => router.push(row.href!))}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 54, opacity: pressed ? 0.7 : 1 })}
               >
-                <Ionicons
-                  name={row.icon}
-                  size={20}
-                  color={row.destructive ? theme.expense : theme.textMuted}
+                <IconTile
+                  icon={row.icon}
+                  size={32}
+                  color={row.destructive ? theme.expense : theme.text}
+                  background={row.destructive ? theme.expenseSoft : theme.fill}
                 />
-                <Text
-                  style={{
-                    color: row.destructive ? theme.expense : theme.text,
-                    fontSize: 15,
-                    fontWeight: "600",
-                    flex: 1,
-                  }}
-                >
-                  {row.label}
-                </Text>
+                <Text style={[typeScale.sub, { flex: 1, color: row.destructive ? theme.expense : theme.text }]}>{row.label}</Text>
                 {row.value ? (
-                  <Text style={{ color: theme.textSubtle, fontSize: 13 }} numberOfLines={1}>
+                  <Text numberOfLines={1} style={[typeScale.footnote, { color: theme.textMuted, fontVariant: ["tabular-nums"] }]}>
                     {row.value}
                   </Text>
                 ) : null}
-                <Ionicons name="chevron-forward" size={17} color={theme.textSubtle} />
+                <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
               </Pressable>
             ))}
-          </View>
+          </ListCard>
         </View>
       ))}
 
-      <Text style={{ color: theme.textSubtle, fontSize: 12, lineHeight: 18 }}>
-        Signed in as {data.profile.email}. Member since {data.profile.createdAt.slice(0, 10)}.
-      </Text>
+      <Text style={[typeScale.footnote, { color: theme.textMuted, textAlign: "center" }]}>Signed in as {data.profile.email}</Text>
     </Screen>
   );
 }

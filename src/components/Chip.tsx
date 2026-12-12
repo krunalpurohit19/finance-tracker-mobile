@@ -19,23 +19,20 @@ export function Chip({
       onPress={onPress}
       // 36pt pill + 4pt slop each side = a 44pt target without a taller row.
       hitSlop={{ top: 4, bottom: 4 }}
-      style={[
-        selected ? null : theme.card,
-        {
-          minHeight: 36,
-          paddingHorizontal: 14,
-          borderRadius: 999,
-          alignItems: "center",
-          justifyContent: "center",
-        },
-        selected ? { backgroundColor: theme.brand } : null,
-      ]}
+      style={{
+        minHeight: 36,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: selected ? theme.brandSoft : theme.fill,
+      }}
     >
       <Text
         style={{
-          color: selected ? theme.onBrand : theme.textMuted,
-          fontWeight: selected ? "600" : "500",
-          fontSize: 13.5,
+          color: selected ? theme.brandText : theme.text,
+          fontWeight: "600",
+          fontSize: 14,
         }}
       >
         {label}
@@ -65,8 +62,8 @@ export function ChipGroup<T extends string>({
       showsHorizontalScrollIndicator={false}
       // Negative margin lets the shelf run to the screen edge; padding keeps
       // the first chip on the grid and leaves room for the card shadow.
-      style={{ marginHorizontal: -16 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 6 }}
+      style={{ marginHorizontal: -20, flexGrow: 0 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 4 }}
       keyboardShouldPersistTaps="handled"
     >
       {options.map((option) => (

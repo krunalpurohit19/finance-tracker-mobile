@@ -30,7 +30,7 @@ export function EmptyState({ icon, title, body, actionLabel, onAction }: EmptySt
           backgroundColor: theme.brandSoft,
         }}
       >
-        <Ionicons name={icon} size={26} color={theme.brand} />
+        <Ionicons name={icon} size={26} color={theme.brandText} />
       </View>
 
       <Text style={{ color: theme.text, fontSize: 17, fontWeight: "600", textAlign: "center" }}>

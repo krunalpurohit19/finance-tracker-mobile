@@ -31,21 +31,14 @@ export default function TabsLayout() {
     <Tabs
       tabBar={(props) => <TabBar {...props} onAdd={() => router.push("/transaction/new")} />}
       screenOptions={{
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-        headerTitleStyle: { fontSize: 22, fontWeight: "600" },
-        headerTitleAlign: "left",
-        headerShadowVisible: false,
+        // Tab screens draw their own V2 large title (src/components/Screen).
+        headerShown: false,
         sceneStyle: { backgroundColor: theme.background },
       }}
     >
       <Tabs.Screen
         name="index"
-        options={{
-          title: "Home",
-          // Home draws its own greeting; a second "Home" title above it is noise.
-          headerShown: false,
-        }}
+        options={{ title: "Home" }}
       />
 
       <Tabs.Screen

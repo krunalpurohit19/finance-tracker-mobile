@@ -72,7 +72,7 @@ function RootLayoutNav() {
             backgroundColor: theme.background,
           }}
         >
-          <ActivityIndicator color={theme.brand} />
+          <ActivityIndicator color={theme.brandText} />
         </View>
       ) : (
         <Stack
@@ -96,7 +96,9 @@ function RootLayoutNav() {
             name="transaction/new"
             options={{
               presentation: "modal",
-              title: "Add transaction",
+              title: "New transaction",
+              // Draws its own V2 nav (× and centred title).
+              headerShown: false,
             }}
           />
         </Stack>

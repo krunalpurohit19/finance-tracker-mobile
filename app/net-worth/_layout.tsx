@@ -14,7 +14,7 @@ export default function NetWorthLayout() {
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Net worth" }} />
+      <Stack.Screen name="index" options={{ title: "Net worth", headerShown: false }} />
     </Stack>
   );
 }

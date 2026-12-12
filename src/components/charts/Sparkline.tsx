@@ -13,10 +13,13 @@ export function Sparkline({
   values,
   height = 44,
   color,
+  area = false,
 }: {
   values: number[];
   height?: number;
   color?: string;
+  /** MASTER-v2 tile sparkline: a soft fill under the line. */
+  area?: boolean;
 }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
@@ -45,10 +48,11 @@ export function Sparkline({
     >
       {d ? (
         <Svg width={width} height={height}>
+          {area ? <Path d={`${d} L ${width} ${height} L 0 ${height} Z`} fill={color ?? theme.brandText} fillOpacity={0.15} /> : null}
           <Path
             d={d}
-            stroke={color ?? theme.brand}
-            strokeWidth={2}
+            stroke={color ?? theme.brandText}
+            strokeWidth={2.2}
             strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"

@@ -21,16 +21,17 @@ module.exports = {
           900: "#151C1E",
           950: "#0B0F11",
         },
-        // Indigo, mirroring src/theme/tokens.ts. Deliberately NOT green:
-        // semantic income/expense colour must stay distinguishable from brand.
+        // MASTER accent green, mirroring src/theme/tokens.ts (600 = green-700
+        // so white text keeps 5:1). Income amounts always carry a +/- glyph.
         brand: {
-          400: "#818CF8",
-          500: "#6366F1",
-          600: "#4F46E5",
-          700: "#4338CA",
-          soft: "#ECEBFD",
-          "soft-dark": "#24264A",
+          400: "#4ADE80",
+          500: "#22C55E",
+          600: "#15803D",
+          700: "#166534",
+          soft: "#DCFCE7",
+          "soft-dark": "#112D2C",
         },
+        destructive: { light: "#DC2626", dark: "#EF4444" },
         fill: { DEFAULT: "#EEF2F2", dark: "#1E282A" },
         // Chart colours by rank; 6 is "Others".
         cat: {
@@ -47,8 +48,11 @@ module.exports = {
         expense: { light: "#B23B32", dark: "#E8756A" },
         warning: { light: "#B0741C", dark: "#E3A54B" },
       },
-      borderRadius: { sm: "10px", md: "14px", lg: "20px" },
-      fontSize: { hero: "38px", title: "22px", amount: "17px", body: "15px", label: "12.5px" },
+      // MASTER: inputs/buttons 8, cards 12, modals 16.
+      borderRadius: { sm: "8px", md: "12px", lg: "16px" },
+      fontSize: { hero: "38px", title: "22px", amount: "17px", body: "16px", label: "12.5px" },
+      // MASTER --space-*: p-ds-md, gap-ds-lg, ...
+      spacing: { "ds-xs": "4px", "ds-sm": "8px", "ds-md": "16px", "ds-lg": "24px", "ds-xl": "32px", "ds-2xl": "48px", "ds-3xl": "64px" },
       fontVariantNumeric: {
         tabular: "tabular-nums",
       },

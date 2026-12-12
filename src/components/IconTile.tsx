@@ -8,7 +8,7 @@ export function IconTile({
   icon,
   color,
   background,
-  size = 36,
+  size = 44,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   color?: string;
@@ -21,13 +21,13 @@ export function IconTile({
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.3),
+        borderRadius: Math.round(size * 0.32),
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: background ?? theme.fill,
       }}
     >
-      <Ionicons name={icon} size={Math.round(size / 2)} color={color ?? theme.textMuted} />
+      <Ionicons name={icon} size={Math.round(size * 0.45)} color={color ?? theme.textMuted} />
     </View>
   );
 }

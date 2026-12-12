@@ -14,7 +14,7 @@ export function toneColors(tone: PillTone, theme: Theme): { fg: string; bg: stri
     case "bad":
       return { fg: theme.expense, bg: theme.expenseSoft };
     case "brand":
-      return { fg: theme.brand, bg: theme.brandSoft };
+      return { fg: theme.brandText, bg: theme.brandSoft };
     default:
       return { fg: theme.textMuted, bg: theme.fill };
   }

@@ -14,7 +14,7 @@ export default function SettingsLayout() {
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Settings" }} />
+      <Stack.Screen name="index" options={{ title: "Settings", headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: "Profile" }} />
       <Stack.Screen name="verify-email" options={{ title: "Verify email" }} />
       <Stack.Screen name="preferences" options={{ title: "Appearance & format" }} />

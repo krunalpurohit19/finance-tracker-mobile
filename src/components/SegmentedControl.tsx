@@ -18,7 +18,7 @@ export function SegmentedControl<T extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
-      style={{ flexDirection: "row", backgroundColor: theme.fill, borderRadius: 14, padding: 3 }}
+      style={{ flexDirection: "row", backgroundColor: theme.fill, borderRadius: 999, padding: 4 }}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -30,9 +30,9 @@ export function SegmentedControl<T extends string>({
             onPress={() => onChange(option.value)}
             style={{
               flex: 1,
-              minHeight: 44,
+              minHeight: 40,
               paddingHorizontal: 4,
-              borderRadius: 11,
+              borderRadius: 999,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: selected ? theme.surface : "transparent",
@@ -43,8 +43,8 @@ export function SegmentedControl<T extends string>({
               maxFontSizeMultiplier={1.3}
               style={{
                 color: selected ? theme.text : theme.textMuted,
-                fontSize: 13.5,
-                fontWeight: selected ? "600" : "500",
+                fontSize: 15,
+                fontWeight: "600",
               }}
             >
               {option.label}

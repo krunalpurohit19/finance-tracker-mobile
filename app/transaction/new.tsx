@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createTransactionSchema, positiveMoneyString } from "@finance/validation";
-import { today } from "@finance/domain";
+import { addDays, today } from "@finance/domain";
 
 import { AmountInput } from "../../src/components/AmountInput";
 import { Button } from "../../src/components/Button";
 import { Chip } from "../../src/components/Chip";
 import { Field } from "../../src/components/Field";
-import { Screen } from "../../src/components/Screen";
+import { RoundButton, Screen } from "../../src/components/Screen";
 import { SegmentedControl } from "../../src/components/SegmentedControl";
+import { formatDay } from "../../src/components/TransactionRow";
+import { categoryStyle } from "../../src/components/categoryStyle";
+import { useSettings } from "../../src/features/settings/queries";
 import { showToast } from "../../src/components/Toast";
 import { useAccounts } from "../../src/features/accounts/queries";
 import { useCategories, useCreateTransaction } from "../../src/features/transactions/queries";
@@ -25,15 +30,17 @@ const TYPES: readonly { value: TxType; label: string }[] = [
 ];
 
 /**
- * Quick add.
- *
- * Amount holds focus on open and stays the largest thing on screen, because
- * fast entry is the single most frequent action in the app. Everything else
- * has a sensible default so a typical expense is: type a number, tap save.
+ * Quick add (v2 final): big amount on the phone's own decimal keyboard,
+ * category chips, then account / date / merchant / note as one form group.
+ * Everything has a sensible default, so a typical expense is: type a number,
+ * pick a category, tap save.
  */
 export default function NewTransactionScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const timezone = useSettings().data?.preferences.timezone || "Asia/Kolkata";
+  const todayDate = today(timezone);
 
   const { data: accounts } = useAccounts();
   const [type, setType] = useState<TxType>("EXPENSE");
@@ -46,6 +53,10 @@ export default function NewTransactionScreen() {
   const [transferAmount, setTransferAmount] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [merchant, setMerchant] = useState("");
+  const [notes, setNotes] = useState("");
+  const [occurredOn, setOccurredOn] = useState<string>(todayDate);
+  /** Which form row is open for picking (account, destination or date). */
+  const [open, setOpen] = useState<"account" | "to" | "date" | null>(null);
   const [touched, setTouched] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,8 +101,9 @@ export default function NewTransactionScreen() {
       type,
       amount: amount.replace(/\.$/, ""),
       accountId,
-      occurredOn: today("Asia/Kolkata"),
+      occurredOn,
       merchant: merchant.trim() === "" ? undefined : merchant.trim(),
+      notes: notes.trim() === "" ? undefined : notes.trim(),
     };
     if (type === "TRANSFER") {
       raw.transferAccountId = toAccountId;
@@ -137,78 +149,125 @@ export default function NewTransactionScreen() {
   }
 
   const noAccounts = accounts?.length === 0;
+  const dayLabel = (d: string) =>
+    d === todayDate ? "Today" : d === addDays(todayDate, -1) ? "Yesterday" : formatDay(d);
+  const saveLabel = type === "EXPENSE" ? "Save expense" : type === "INCOME" ? "Save income" : "Save transfer";
 
   return (
     <Screen
       footer={
         noAccounts ? null : (
-          <Button label="Save" onPress={onSubmit} loading={createTransaction.isPending} />
+          <Button
+            label={saveLabel}
+            onPress={onSubmit}
+            loading={createTransaction.isPending}
+            disabled={amountValidation.state !== "valid"}
+          />
         )
       }
     >
+      {/* iOS shows this as a sheet below the status bar; Android draws it full screen. */}
+      <View style={{ height: 52, marginTop: Platform.OS === "ios" ? 0 : insets.top, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <RoundButton icon="close" label="Close" onPress={() => router.back()} />
+        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 17, fontWeight: "600" }}>
+          New transaction
+        </Text>
+        <View style={{ width: 44 }} />
+      </View>
+
       <SegmentedControl label="Transaction type" options={TYPES} value={type} onChange={setType} />
 
-      {/* Amount stays the largest thing on screen, with its own keypad, so a
-          typical expense is: tap a number, tap save. */}
       <AmountInput
         value={amount}
         onChange={setAmount}
         currency={source?.currency ?? "INR"}
+        caption={source ? `${type === "INCOME" ? "into" : "from"} ${source.name} · ${dayLabel(occurredOn)}` : undefined}
         error={amountError}
       />
 
       {noAccounts ? (
-        <View
-          style={{
-            padding: 14,
-            borderRadius: 12,
-            backgroundColor: theme.fill,
-            gap: 8,
-          }}
-        >
-          <Text style={{ color: theme.text, fontSize: 14, fontWeight: "600" }}>
-            Add an account first
-          </Text>
+        <View style={{ padding: 16, borderRadius: 22, backgroundColor: theme.surface, gap: 8 }}>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: "600" }}>Add an account first</Text>
           <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19 }}>
-            A transaction has to come from somewhere, so you need at least one account before
-            you can record anything.
+            A transaction has to come from somewhere, so you need at least one account before you can
+            record anything.
           </Text>
           <Button label="Add an account" onPress={() => router.replace("/accounts/new")} />
         </View>
       ) : (
         <>
-          <Picker
-            label={type === "TRANSFER" ? "From" : "Account"}
-            options={(accounts ?? []).map((a) => ({
-              id: a.id,
-              label: a.name,
-              hint: a.currency,
-            }))}
-            selectedId={accountId}
-            onSelect={setAccountId}
-            error={fieldErrors.accountId}
-          />
+          {type !== "TRANSFER" ? (
+            <ChipRow label="Category" error={fieldErrors.categoryId}>
+              {(categories ?? []).map((c) => (
+                <CategoryChip
+                  key={c.id}
+                  name={c.name}
+                  selected={c.id === categoryId}
+                  onPress={() => setCategoryId(c.id === categoryId ? null : c.id)}
+                />
+              ))}
+            </ChipRow>
+          ) : null}
 
-          {type === "TRANSFER" ? (
-            <Picker
-              label="To"
-              options={(accounts ?? [])
-                .filter((a) => a.id !== accountId)
-                .map((a) => ({ id: a.id, label: a.name, hint: a.currency }))}
-              selectedId={toAccountId}
-              onSelect={setToAccountId}
-              error={fieldErrors.transferAccountId}
+          <View style={[theme.card, { paddingHorizontal: 18 }]}>
+            <FormRow
+              icon="card-outline"
+              label={type === "TRANSFER" ? "From" : "Account"}
+              value={source?.name ?? "Choose"}
+              onPress={() => setOpen(open === "account" ? null : "account")}
+              expanded={open === "account"}
+              error={fieldErrors.accountId}
             />
-          ) : (
-            <Picker
-              label="Category"
-              options={(categories ?? []).map((c) => ({ id: c.id, label: c.name }))}
-              selectedId={categoryId}
-              onSelect={setCategoryId}
-              error={fieldErrors.categoryId}
-              optional
+            {open === "account" ? (
+              <ChipRow label="Account">
+                {(accounts ?? []).map((a) => (
+                  <Chip key={a.id} label={`${a.name} · ${a.currency}`} selected={a.id === accountId} onPress={() => { setAccountId(a.id); setOpen(null); }} />
+                ))}
+              </ChipRow>
+            ) : null}
+
+            {type === "TRANSFER" ? (
+              <>
+                <FormRow
+                  icon="arrow-forward-circle-outline"
+                  label="To"
+                  value={destination?.name ?? "Choose"}
+                  onPress={() => setOpen(open === "to" ? null : "to")}
+                  expanded={open === "to"}
+                  error={fieldErrors.transferAccountId}
+                  divider
+                />
+                {open === "to" ? (
+                  <ChipRow label="Destination account">
+                    {(accounts ?? []).filter((a) => a.id !== accountId).map((a) => (
+                      <Chip key={a.id} label={`${a.name} · ${a.currency}`} selected={a.id === toAccountId} onPress={() => { setToAccountId(a.id); setOpen(null); }} />
+                    ))}
+                  </ChipRow>
+                ) : null}
+              </>
+            ) : null}
+
+            <FormRow
+              icon="calendar-outline"
+              label="Date"
+              value={occurredOn === todayDate ? `Today, ${formatDay(occurredOn).replace(/^\w+, /, "")}` : dayLabel(occurredOn)}
+              onPress={() => setOpen(open === "date" ? null : "date")}
+              expanded={open === "date"}
+              divider
             />
-          )}
+            {open === "date" ? (
+              <ChipRow label="Date">
+                {Array.from({ length: 14 }, (_, i) => addDays(todayDate, -i) as string).map((d) => (
+                  <Chip key={d} label={dayLabel(d)} selected={d === occurredOn} onPress={() => { setOccurredOn(d); setOpen(null); }} />
+                ))}
+              </ChipRow>
+            ) : null}
+
+            {type !== "TRANSFER" ? (
+              <InputRow icon="bag-handle-outline" label="Merchant" value={merchant} onChange={setMerchant} placeholder="Where?" capitalize />
+            ) : null}
+            <InputRow icon="document-text-outline" label="Note" value={notes} onChange={setNotes} placeholder="Add a note" />
+          </View>
 
           {crossCurrency ? (
             <Field
@@ -223,82 +282,120 @@ export default function NewTransactionScreen() {
             />
           ) : null}
 
-          {type !== "TRANSFER" ? (
-            <Field
-              label="Merchant"
-              value={merchant}
-              onChangeText={setMerchant}
-              placeholder="Optional"
-              autoCapitalize="words"
-            />
-          ) : null}
-
           {formError ? (
-            <View
-              style={{
-                padding: 12,
-                borderRadius: 10,
-                backgroundColor: theme.expenseSoft,
-              }}
-            >
+            <View style={{ padding: 14, borderRadius: 14, backgroundColor: theme.expenseSoft }}>
               <Text style={{ color: theme.expense, fontSize: 14 }}>{formError}</Text>
             </View>
           ) : null}
-
         </>
       )}
     </Screen>
   );
 }
 
-interface Option {
-  id: string;
-  label: string;
-  hint?: string;
-}
-
-function Picker({
-  label,
-  options,
-  selectedId,
-  onSelect,
-  error,
-  optional = false,
-}: {
-  label: string;
-  options: Option[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  error?: string | undefined;
-  optional?: boolean;
-}) {
+/** A horizontal row of chips that runs to the screen edge. */
+function ChipRow({ label, error, children }: { label: string; error?: string | undefined; children: ReactNode }) {
   const theme = useTheme();
-
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ color: theme.textMuted, fontSize: 13, fontWeight: "600" }}>
-        {label}
-        {optional ? " (optional)" : ""}
-      </Text>
-
+    <View style={{ gap: 6, paddingBottom: 4 }}>
       <ScrollView
         horizontal
+        accessibilityLabel={label}
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -16 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 6 }}
+        style={{ marginHorizontal: -20, flexGrow: 0 }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 4 }}
         keyboardShouldPersistTaps="handled"
       >
-        {options.map((option) => (
-          <Chip
-            key={option.id}
-            label={option.hint ? `${option.label} · ${option.hint}` : option.label}
-            selected={option.id === selectedId}
-            onPress={() => onSelect(option.id)}
-          />
-        ))}
+        {children}
       </ScrollView>
-
       {error ? <Text style={{ color: theme.expense, fontSize: 13 }}>{error}</Text> : null}
+    </View>
+  );
+}
+
+function CategoryChip({ name, selected, onPress }: { name: string; selected: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  const { icon } = categoryStyle(name, theme);
+  const color = selected ? theme.brandText : theme.text;
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: selected ? theme.brandSoft : theme.fill }}
+    >
+      <Ionicons name={icon} size={16} color={color} />
+      <Text style={{ color, fontSize: 14, fontWeight: "600" }}>{name}</Text>
+    </Pressable>
+  );
+}
+
+function FormRow({
+  icon,
+  label,
+  value,
+  onPress,
+  expanded,
+  error,
+  divider = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  onPress: () => void;
+  expanded: boolean;
+  error?: string | undefined;
+  divider?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      accessibilityState={{ expanded }}
+      accessibilityHint={error}
+      onPress={onPress}
+      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, borderTopWidth: divider ? 1 : 0, borderTopColor: theme.border }}
+    >
+      <Ionicons name={icon} size={20} color={theme.textMuted} />
+      <Text style={{ flex: 1, color: error ? theme.expense : theme.textMuted, fontSize: 15, fontWeight: "500" }}>{label}</Text>
+      <Text numberOfLines={1} style={{ color: theme.text, fontSize: 15, fontWeight: "500", maxWidth: "55%" }}>{value}</Text>
+      <Ionicons name={expanded ? "chevron-up" : "chevron-forward"} size={16} color={theme.textMuted} />
+    </Pressable>
+  );
+}
+
+function InputRow({
+  icon,
+  label,
+  value,
+  onChange,
+  placeholder,
+  capitalize = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  capitalize?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: theme.border }}>
+      <Ionicons name={icon} size={20} color={theme.textMuted} />
+      <Text style={{ color: theme.textMuted, fontSize: 15, fontWeight: "500" }}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={theme.textMuted}
+        autoCapitalize={capitalize ? "words" : "sentences"}
+        maxLength={label === "Note" ? 500 : 120}
+        style={[{ flex: 1, textAlign: "right", color: theme.text, fontSize: 15, fontWeight: "500", paddingVertical: 12 }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
+      />
     </View>
   );
 }

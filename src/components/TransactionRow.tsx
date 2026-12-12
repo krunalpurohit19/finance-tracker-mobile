@@ -3,6 +3,7 @@ import { money, negate } from "@finance/domain";
 
 import { Amount, useMoneyText } from "./Amount";
 import { IconTile } from "./IconTile";
+import { categoryStyle } from "./categoryStyle";
 import type { Transaction } from "../features/transactions/queries";
 import { useTheme } from "../theme/tokens";
 
@@ -45,17 +46,17 @@ export function TransactionRow({ tx, showDate = false }: { tx: Transaction; show
     : `${tx.categoryName ?? "Uncategorised"} · ${tx.accountName}`;
 
   return (
-    <View accessible style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, paddingVertical: 8 }}>
-      <IconTile
-        icon={isTransfer ? "swap-horizontal" : isExpense ? "arrow-up" : "arrow-down"}
-        color={isTransfer ? theme.textMuted : isExpense ? theme.expense : theme.income}
-        background={isTransfer ? theme.fill : isExpense ? theme.expenseSoft : theme.incomeSoft}
-      />
+    <View accessible style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 8 }}>
+      {isTransfer ? (
+        <IconTile icon="swap-horizontal" color={theme.textMuted} background={theme.fill} />
+      ) : (
+        <IconTile {...categoryStyle(tx.categoryName, theme)} />
+      )}
       <View style={{ flex: 1 }}>
-        <Text style={{ color: theme.text, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
+        <Text style={{ color: theme.text, fontSize: 16, lineHeight: 22, fontWeight: "500" }} numberOfLines={1}>
           {title}
         </Text>
-        <Text style={{ color: theme.textSubtle, fontSize: 12.5 }} numberOfLines={1}>
+        <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 18, fontWeight: "500" }} numberOfLines={1}>
           {showDate ? `${formatDay(tx.occurredOn)} · ${detail}` : detail}
         </Text>
       </View>

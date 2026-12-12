@@ -1,112 +1,97 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Platform, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "../theme/tokens";
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"] as const;
-
 /**
- * The next value after a key press, or the same value if the key isn't allowed.
- * Mirrors what the server accepts: up to 14 integer digits and 4 decimals.
+ * What the server accepts: up to 14 integer digits and 4 decimals, one point,
+ * no leading zeros. Typed text is replayed through this, so pasting "₹1,250.5"
+ * gives "1250.5".
  */
-export function pressKey(value: string, key: (typeof KEYS)[number]): string {
-  if (key === "back") return value.slice(0, -1);
-  if (key === ".") return value.includes(".") ? value : value === "" ? "0." : `${value}.`;
-  const [whole = "", fraction] = value.split(".");
-  if (fraction !== undefined) return fraction.length >= 4 ? value : value + key;
-  if (whole === "0") return key; // no leading zeros
-  return whole.length >= 14 ? value : value + key;
+export function sanitizeAmount(text: string): string {
+  let value = "";
+  for (const ch of text) {
+    if (ch === ".") {
+      if (!value.includes(".")) value = value === "" ? "0." : `${value}.`;
+    } else if (ch >= "0" && ch <= "9") {
+      const [whole = "", fraction] = value.split(".");
+      if (fraction !== undefined) value = fraction.length >= 4 ? value : value + ch;
+      else if (whole === "0") value = ch;
+      else value = whole.length >= 14 ? value : value + ch;
+    }
+  }
+  return value;
 }
 
 /**
- * A big amount and its own numeric keypad, so entry never waits for (or is
- * covered by) the system keyboard. `value` is a plain decimal string.
+ * The big amount. No in-app keypad: it opens the phone's own decimal keyboard
+ * (v2 final). `value` is a plain decimal string.
  */
 export function AmountInput({
   value,
   onChange,
   currency,
+  caption,
   error,
 }: {
   value: string;
   onChange: (value: string) => void;
   currency: string;
+  /** "from ICICI Credit Card · Today" under the figure. */
+  caption?: string;
   error?: string | undefined;
 }) {
   const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+  const symbol = currency === "INR" ? "₹" : currency;
   const [whole = "", fraction] = value.split(".");
+  // Grouped for reading (en-IN: 1,25,000) while the field holds the plain number.
+  const shown = whole === "" ? "0" : new Intl.NumberFormat("en-IN").format(Number(whole));
 
   return (
-    <View style={{ gap: 12 }}>
-      <View
-        accessible
-        accessibilityLabel={`Amount: ${value === "" ? "0" : value} ${currency}`}
-        accessibilityLiveRegion="polite"
-        style={{ alignItems: "center", paddingVertical: 8, gap: 4 }}
-      >
+    <View style={{ alignItems: "center", paddingTop: 6, paddingBottom: 2, gap: 2 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", maxWidth: "100%" }}>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
           maxFontSizeMultiplier={1.3}
-          style={{
-            color: value === "" ? theme.textSubtle : theme.text,
-            fontSize: 44,
-            fontWeight: "600",
-            letterSpacing: -1,
-            fontVariant: ["tabular-nums"],
-          }}
+          style={{ color: value === "" ? theme.textMuted : theme.text, fontSize: 52, lineHeight: 60, fontWeight: "700", letterSpacing: -1, fontVariant: ["tabular-nums"] }}
         >
-          <Text style={{ color: theme.textSubtle, fontSize: 22 }}>{currency} </Text>
-          {whole === "" ? "0" : whole}
-          {fraction !== undefined ? (
-            <Text style={{ color: theme.textSubtle }}>.{fraction}</Text>
-          ) : null}
+          <Text style={{ color: theme.textMuted, fontSize: 31, fontWeight: "600" }}>{symbol}</Text>
+          {shown}
+          {fraction !== undefined ? `.${fraction}` : ""}
         </Text>
-        {error ? <Text style={{ color: theme.expense, fontSize: 13 }}>{error}</Text> : null}
+        {focused ? <View style={{ width: 3, height: 46, borderRadius: 2, marginLeft: 2, backgroundColor: theme.brandText }} /> : null}
+        {/* The real field: invisible, on top, so a tap opens the phone's decimal keyboard. */}
+        <TextInput
+          accessibilityLabel={`Amount in ${currency}`}
+          accessibilityHint={error}
+          value={value}
+          onChangeText={(t) => onChange(sanitizeAmount(t))}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          autoFocus
+          caretHidden
+          style={[{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, opacity: 0.02, color: "transparent", fontSize: 1 }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]}
+        />
       </View>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 8 }}>
-        {KEYS.map((key) => (
-          <View key={key} style={{ width: "33.333%", paddingHorizontal: 4 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={key === "back" ? "Delete" : key === "." ? "Decimal point" : key}
-              onPress={() => onChange(pressKey(value, key))}
-              onLongPress={key === "back" ? () => onChange("") : undefined}
-              style={({ pressed }) => ({
-                height: 52,
-                borderRadius: 14,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: pressed ? theme.fill : theme.surface,
-              })}
-            >
-              {key === "back" ? (
-                <Ionicons name="backspace-outline" size={24} color={theme.text} />
-              ) : (
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  style={{ color: theme.text, fontSize: 22, fontWeight: "500" }}
-                >
-                  {key}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-        ))}
-      </View>
+      {error ? (
+        <Text style={{ color: theme.expense, fontSize: 13, fontWeight: "500" }}>{error}</Text>
+      ) : caption ? (
+        <Text style={{ color: theme.textMuted, fontSize: 13, fontWeight: "500" }}>{caption}</Text>
+      ) : null}
     </View>
   );
 }
 
 if (__DEV__) {
-  // The one check the keypad's rules leave behind.
-  const typed = (keys: string) =>
-    [...keys].reduce((v, k) => pressKey(v, (k === "<" ? "back" : k) as (typeof KEYS)[number]), "");
-  console.assert(typed("007") === "7", "leading zeros collapse");
-  console.assert(typed(".5") === "0.5", "a leading point gets its zero");
-  console.assert(typed("1.234567") === "1.2345", "four decimals at most");
-  console.assert(typed("1..2") === "1.2", "one decimal point");
-  console.assert(typed("12<") === "1", "delete removes one character");
-  console.assert(typed("123456789012345") === "12345678901234", "fourteen integer digits");
+  // The one check the input's rules leave behind.
+  console.assert(sanitizeAmount("007") === "7", "leading zeros collapse");
+  console.assert(sanitizeAmount(".5") === "0.5", "a leading point gets its zero");
+  console.assert(sanitizeAmount("1.234567") === "1.2345", "four decimals at most");
+  console.assert(sanitizeAmount("1..2") === "1.2", "one decimal point");
+  console.assert(sanitizeAmount("₹1,250.5") === "1250.5", "symbols and separators drop");
+  console.assert(sanitizeAmount("123456789012345") === "12345678901234", "fourteen integer digits");
 }

@@ -19,7 +19,7 @@ interface AmountProps {
   showSign?: boolean;
 }
 
-const SIZES = { sm: 14, md: 17, lg: 24, xl: 34, hero: 38 } as const;
+const SIZES = { sm: 16, md: 17, lg: 22, xl: 36, hero: 44 } as const;
 
 // ─── Hide amounts ────────────────────────────────────────────────────────────
 // One switch for the whole app (the eye on the Home hero), remembered across
@@ -60,11 +60,14 @@ export function formatMoneySafe(
   value: Money,
   options: { currency?: string | undefined; locale?: string; showSign?: boolean },
 ): string {
+  let text: string;
   try {
-    return formatMoney(value, { ...options, currency: options.currency ?? "INR" });
+    text = formatMoney(value, { ...options, currency: options.currency ?? "INR" });
   } catch {
-    return formatMoney(value, { ...options, currency: options.currency ?? "INR", locale: "en-IN" });
+    text = formatMoney(value, { ...options, currency: options.currency ?? "INR", locale: "en-IN" });
   }
+  // MASTER-v2: decimals only when they aren't zero; a minus is "−" (U+2212).
+  return text.replace(/([.,])00(?=\D*$)/, "").replace(/^-/, "−");
 }
 
 /** Money as inline text ("₹600 to go"), following the locale and the hide switch. */
@@ -114,8 +117,11 @@ export function Amount({
     locale: locale ?? userLocale,
     showSign: showSign && !negative,
   });
-  // "₹1,25,850.98" → ["₹1,25,850", ".98"]; anything unexpected stays whole.
-  const parts = big ? /^(.*\d)([.,]\d+)(\D*)$/.exec(text) : null;
+  // "₹1,25,850.98" → ["₹1,25,850", ".98"]. Only the locale's decimal mark splits,
+  // never a grouping comma; whole amounts have no decimals (formatMoneySafe).
+  const decimal = (1.5).toLocaleString(locale ?? userLocale).replace(/\d/g, "");
+  const cut = big ? text.lastIndexOf(decimal) : -1;
+  const parts = cut > 0 && /\d$/.test(text.slice(0, cut)) ? [text, text.slice(0, cut), text.slice(cut), ""] : null;
 
   return (
     <Text
@@ -129,9 +135,9 @@ export function Amount({
       style={{
         color,
         fontSize: SIZES[size],
-        fontWeight: "600",
+        fontWeight: big ? "700" : "600",
         fontVariant: ["tabular-nums"],
-        letterSpacing: size === "hero" ? -1 : size === "xl" ? -0.5 : 0,
+        letterSpacing: size === "hero" ? -0.9 : size === "xl" ? -0.6 : 0,
       }}
     >
       {hide ? (

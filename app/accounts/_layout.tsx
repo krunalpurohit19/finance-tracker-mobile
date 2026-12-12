@@ -14,7 +14,7 @@ export default function AccountsLayout() {
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Accounts" }} />
+      <Stack.Screen name="index" options={{ title: "Accounts", headerShown: false }} />
       <Stack.Screen name="new" options={{ title: "New account", presentation: "modal" }} />
       <Stack.Screen name="[id]" options={{ title: "Account" }} />
     </Stack>

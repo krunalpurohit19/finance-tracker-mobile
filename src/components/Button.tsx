@@ -6,7 +6,7 @@ import { useTheme } from "../theme/tokens";
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "destructive";
   loading?: boolean;
   disabled?: boolean;
 }
@@ -37,25 +37,25 @@ export function Button({
       }}
       disabled={inactive}
       style={({ pressed }) => ({
-        minHeight: 50,
-        paddingVertical: 13,
-        paddingHorizontal: 16,
-        borderRadius: 14,
+        minHeight: 54,
+        paddingVertical: 14,
+        paddingHorizontal: 20,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: primary ? theme.brand : theme.fill,
+        backgroundColor: primary ? theme.brand : variant === "destructive" ? theme.expenseSoft : theme.fill,
         opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {loading ? (
-          <ActivityIndicator size="small" color={primary ? theme.onBrand : theme.text} />
+          <ActivityIndicator size="small" color={primary ? theme.onBrand : variant === "destructive" ? theme.expense : theme.text} />
         ) : null}
         <Text
           style={{
-            color: primary ? theme.onBrand : theme.text,
+            color: primary ? theme.onBrand : variant === "destructive" ? theme.expense : theme.text,
             fontWeight: "600",
-            fontSize: 16,
+            fontSize: 17,
           }}
         >
           {label}

@@ -14,7 +14,7 @@ export default function SavingsLayout() {
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Savings" }} />
+      <Stack.Screen name="index" options={{ title: "Savings", headerShown: false }} />
       <Stack.Screen name="new" options={{ title: "New goal", presentation: "modal" }} />
     </Stack>
   );

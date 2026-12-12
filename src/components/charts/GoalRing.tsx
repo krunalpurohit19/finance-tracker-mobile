@@ -33,7 +33,7 @@ export function GoalRing({
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={color ?? theme.brand}
+            stroke={color ?? theme.brandText}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${filled} ${circumference}`}

@@ -20,7 +20,7 @@ export function AccountTile({ account, onPress }: { account: Account; onPress: (
     >
       <IconTile
         icon={liability ? "card-outline" : account.type === "CASH" ? "cash-outline" : "wallet-outline"}
-        color={theme.brand}
+        color={theme.brandText}
         background={theme.brandSoft}
       />
       <Text style={{ color: theme.textMuted, fontSize: 13, fontWeight: "500" }} numberOfLines={1}>

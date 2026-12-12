@@ -14,7 +14,7 @@ export default function RecurringLayout() {
         contentStyle: { backgroundColor: theme.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Recurring" }} />
+      <Stack.Screen name="index" options={{ title: "Recurring", headerShown: false }} />
     </Stack>
   );
 }

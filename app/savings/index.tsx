@@ -1,20 +1,36 @@
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { money } from "@finance/domain";
 
-import { Amount, useMoneyText } from "../../src/components/Amount";
+import { Amount, formatMoneySafe, useLocale, useMoneyText } from "../../src/components/Amount";
+import { AmountInput } from "../../src/components/AmountInput";
 import { Button } from "../../src/components/Button";
-import { Card } from "../../src/components/Card";
+import { SectionTitle } from "../../src/components/Card";
+import { Chip } from "../../src/components/Chip";
 import { EmptyState } from "../../src/components/EmptyState";
 import { Screen } from "../../src/components/Screen";
 import { StatusPill } from "../../src/components/StatusPill";
+import { showToast } from "../../src/components/Toast";
 import { GoalRing } from "../../src/components/charts/GoalRing";
 import { ScreenSkeleton } from "../../src/components/Skeleton";
-import { useGoals, useSavings, type Goal } from "../../src/features/savings/queries";
-import { useTheme } from "../../src/theme/tokens";
+import { useContribute, useGoals, useSavings, type Goal } from "../../src/features/savings/queries";
+import { type as typeScale, useTheme } from "../../src/theme/tokens";
 
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number) as [number, number];
+/** "2026-12" or "2026-12-31" → "Dec 2026". */
+function monthLabel(date: string): string {
+  const [y, m] = date.split("-").map(Number) as [number, number];
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", {
     month: "short",
     year: "numeric",
@@ -22,15 +38,19 @@ function monthLabel(month: string): string {
   });
 }
 
+const QUICK = ["1000", "5000", "10000", "15000"] as const;
+
 export default function SavingsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const moneyText = useMoneyText();
   const savings = useSavings();
   const goals = useGoals();
+  const [sheetGoal, setSheetGoal] = useState<Goal | null>(null);
 
   if (savings.isPending || goals.isPending) {
     return (
-      <Screen scroll={false}>
+      <Screen title="Savings" scroll={false}>
         <ScreenSkeleton />
       </Screen>
     );
@@ -38,13 +58,11 @@ export default function SavingsScreen() {
 
   if (savings.isError) {
     return (
-      <Screen>
+      <Screen title="Savings">
         <EmptyState
           icon="cloud-offline-outline"
           title="Couldn't load your savings"
-          body={
-            savings.error instanceof Error ? savings.error.message : "Something went wrong."
-          }
+          body={savings.error instanceof Error ? savings.error.message : "Something went wrong."}
           actionLabel="Try again"
           onAction={() => void savings.refetch()}
         />
@@ -54,147 +72,239 @@ export default function SavingsScreen() {
 
   const data = savings.data;
   const currency = data.baseCurrency;
+  const newGoal = () => router.push("/savings/new");
+
+  const tiles: { label: string; value: string | null; caption: string }[] = [
+    {
+      label: "This month",
+      value: data.thisMonth,
+      caption: data.thisMonthRate == null ? "— rate" : `${data.thisMonthRate.toFixed(0)}% rate`,
+    },
+    { label: "Average", value: data.averageMonthly, caption: "per month" },
+    { label: "Best", value: data.best?.saved ?? null, caption: data.best ? monthLabel(data.best.month) : "—" },
+  ];
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
+    <Screen
+      title="Savings"
       refreshControl={
         <RefreshControl
-          refreshing={savings.isRefetching}
-          onRefresh={() => void savings.refetch()}
-          tintColor={theme.brand}
+          refreshing={savings.isRefetching || goals.isRefetching}
+          onRefresh={() => {
+            void savings.refetch();
+            void goals.refetch();
+          }}
+          tintColor={theme.brandText}
         />
       }
     >
-      <View style={{ gap: 4 }}>
-        <Text style={{ color: theme.textSubtle, fontSize: 13, fontWeight: "600" }}>
-          Saved over your lifetime
-        </Text>
-        <Amount value={money(data.lifetime)} currency={currency} size="hero" />
-        <Text style={{ color: theme.textMuted, fontSize: 13 }}>
-          Everything you&apos;ve earned, less everything you&apos;ve spent. Money you already
-          had when you started isn&apos;t counted here.
-        </Text>
+      <View style={[theme.card, { padding: 20, gap: 2 }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+          <Text style={[typeScale.footnote, { color: theme.textMuted }]}>Saved since you started</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="How this is worked out"
+            hitSlop={12}
+            onPress={() =>
+              Alert.alert(
+                "Saved since you started",
+                "Everything you've earned, less everything you've spent. Money you already had when you started isn't counted here.",
+              )
+            }
+            style={{ padding: 4 }}
+          >
+            <Ionicons name="information-circle-outline" size={16} color={theme.textMuted} />
+          </Pressable>
+        </View>
+        <Amount value={money(data.lifetime)} currency={currency} size="xl" />
+
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+          {tiles.map((t) => (
+            <View key={t.label} style={{ flex: 1, backgroundColor: theme.surfaceElevated, borderRadius: 14, padding: 12, gap: 2 }}>
+              <Text style={[typeScale.footnote, { color: theme.textMuted }]}>{t.label}</Text>
+              {t.value ? (
+                <Amount value={money(t.value)} currency={currency} size="sm" tone="neutral" />
+              ) : (
+                <Text style={[typeScale.amount, { color: theme.textMuted }]}>—</Text>
+              )}
+              <Text numberOfLines={1} style={{ color: theme.textMuted, fontSize: 12, lineHeight: 16 }}>
+                {t.caption}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {data.worst ? (
+          <Text style={[typeScale.footnote, { color: theme.textMuted, marginTop: 10 }]}>
+            Lowest month: {monthLabel(data.worst.month)} · {moneyText(money(data.worst.saved), currency)}
+          </Text>
+        ) : null}
       </View>
 
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Card eyebrow="This month">
-            <Amount value={money(data.thisMonth)} currency={currency} size="md" />
-            <Text style={{ color: theme.textSubtle, fontSize: 12 }}>
-              {data.thisMonthRate == null
-                ? "— rate"
-                : `${data.thisMonthRate.toFixed(0)}% rate`}
-            </Text>
-          </Card>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Card eyebrow="Monthly average">
-            {data.averageMonthly ? (
-              <Amount value={money(data.averageMonthly)} currency={currency} size="md" />
-            ) : (
-              <Text style={{ color: theme.textSubtle, fontSize: 17, fontWeight: "600" }}>
-                —
-              </Text>
-            )}
-            <Text style={{ color: theme.textSubtle, fontSize: 12 }}>since you started</Text>
-          </Card>
-        </View>
-      </View>
+      <SectionTitle
+        action={
+          <Pressable
+            accessibilityRole="button"
+            onPress={newGoal}
+            hitSlop={8}
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}
+          >
+            <Text style={{ color: theme.brandText, fontSize: 15, fontWeight: "600" }}>+ New goal</Text>
+          </Pressable>
+        }
+      >
+        Goals
+      </SectionTitle>
 
-      {data.best || data.worst ? (
-        <Card title="Best and worst months">
-          {data.best ? (
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-              <Text style={{ color: theme.textMuted, fontSize: 14 }}>
-                Best · {monthLabel(data.best.month)}
-              </Text>
-              <Amount value={money(data.best.saved)} currency={currency} size="sm" />
-            </View>
-          ) : null}
-          {data.worst ? (
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-              <Text style={{ color: theme.textMuted, fontSize: 14 }}>
-                Worst · {monthLabel(data.worst.month)}
-              </Text>
-              <Amount value={money(data.worst.saved)} currency={currency} size="sm" />
-            </View>
-          ) : null}
-        </Card>
-      ) : null}
-
-      <View style={{ gap: 12 }}>
-        <Text
-          style={{
-            color: theme.textSubtle,
-            fontSize: 12.5,
-            fontWeight: "600",
-          }}
-        >
-          Goals
-        </Text>
-
-        {goals.data && goals.data.length > 0 ? (
-          goals.data.map((goal) => <GoalCard key={goal.id} goal={goal} currency={currency} />)
-        ) : (
-          <EmptyState
-            icon="flag-outline"
-            title="No goals yet"
-            body="Set a target — an emergency fund, a laptop, a trip — and track what you've set aside toward it. Contributions record intent; they don't move money on their own."
-          />
-        )}
-
-        <Button
-          label="Add a goal"
-          variant={goals.data && goals.data.length > 0 ? "secondary" : "primary"}
-          onPress={() => router.push("/savings/new")}
+      {goals.data && goals.data.length > 0 ? (
+        goals.data.map((goal) => (
+          <GoalCard key={goal.id} goal={goal} currency={currency} onAdd={() => setSheetGoal(goal)} />
+        ))
+      ) : (
+        <EmptyState
+          icon="flag-outline"
+          title="No goals yet"
+          body="Set a target — an emergency fund, a laptop, a trip — and track what you've set aside toward it. Contributions record intent; they don't move money on their own."
+          actionLabel="Add a goal"
+          onAction={newGoal}
         />
-      </View>
-    </ScrollView>
+      )}
+
+      {sheetGoal ? <AddMoneySheet goal={sheetGoal} currency={currency} onClose={() => setSheetGoal(null)} /> : null}
+    </Screen>
   );
 }
 
-function GoalCard({ goal, currency }: { goal: Goal; currency: string }) {
+function GoalCard({ goal, currency, onAdd }: { goal: Goal; currency: string; onAdd: () => void }) {
   const theme = useTheme();
   const moneyText = useMoneyText();
-  const ringColor = goal.achieved ? theme.income : goal.overdue ? theme.warning : theme.brand;
+  const ringColor = goal.overdue && !goal.achieved ? theme.warning : theme.income;
+
+  const caption = goal.achieved
+    ? "Target reached"
+    : goal.overdue
+      ? `${moneyText(money(goal.remaining), currency)} to go`
+      : goal.requiredMonthly && goal.targetDate
+        ? `${moneyText(money(goal.requiredMonthly), currency)}/mo · by ${monthLabel(goal.targetDate)}`
+        : `${moneyText(money(goal.remaining), currency)} to go`;
 
   return (
-    <View style={[theme.card, { padding: 16, gap: 12 }]}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        {/* Over-funding is reported honestly in the numbers; only the ring is clamped. */}
-        <GoalRing progress={goal.progress} color={ringColor} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text style={{ color: theme.text, fontSize: 16, fontWeight: "600", flex: 1 }} numberOfLines={1}>
-              {goal.name}
-            </Text>
-            {goal.achieved ? (
-              <StatusPill label="Reached" tone="good" icon="checkmark-circle" />
-            ) : goal.overdue ? (
-              <StatusPill label="Past due" tone="warn" icon="time" />
-            ) : null}
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 6 }}>
-            <Amount value={money(goal.saved)} currency={currency} size="md" tone="neutral" />
-            <Text style={{ color: theme.textSubtle, fontSize: 13 }}>
-              of {moneyText(money(goal.targetAmount), currency)}
-            </Text>
-          </View>
+    <View style={[theme.card, { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 16, paddingHorizontal: 18 }]}>
+      {/* Over-funding is reported honestly in the numbers; only the ring is clamped. */}
+      <GoalRing progress={goal.progress} color={ringColor} size={60} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text numberOfLines={1} style={[typeScale.sub, { color: theme.text, flexShrink: 1 }]}>
+            {goal.name}
+          </Text>
+          {goal.achieved ? (
+            <StatusPill label="Reached" tone="good" icon="checkmark-circle" />
+          ) : goal.overdue ? (
+            <StatusPill label="Past due" tone="warn" icon="time" />
+          ) : null}
         </View>
+        <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 5 }}>
+          <Amount value={money(goal.saved)} currency={currency} size="md" tone="neutral" />
+          <Text style={[typeScale.footnote, { color: theme.textMuted }]}>
+            of {moneyText(money(goal.targetAmount), currency)}
+          </Text>
+        </View>
+        <Text numberOfLines={2} style={[typeScale.footnote, { color: theme.textMuted }]}>
+          {caption}
+        </Text>
       </View>
-
-      <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19 }}>
-        {goal.achieved
-          ? "Target reached."
-          : `${moneyText(money(goal.remaining), currency)} to go.`}
-        {goal.requiredMonthly && !goal.achieved
-          ? goal.overdue
-            ? ` Needs ${moneyText(money(goal.requiredMonthly), currency)} to finish.`
-            : ` Set aside ${moneyText(money(goal.requiredMonthly), currency)} a month to hit ${goal.targetDate}.`
-          : ""}
-      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Add money to ${goal.name}`}
+        onPress={onAdd}
+        hitSlop={{ top: 4, bottom: 4 }}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 4,
+          minHeight: 36,
+          paddingHorizontal: 12,
+          borderRadius: 999,
+          backgroundColor: theme.incomeSoft,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <Ionicons name="add" size={16} color={theme.income} />
+        <Text style={{ color: theme.income, fontSize: 14, fontWeight: "600" }}>Add</Text>
+      </Pressable>
     </View>
+  );
+}
+
+/** Bottom sheet: one amount on the phone's decimal keyboard, quick chips, one button. */
+function AddMoneySheet({ goal, currency, onClose }: { goal: Goal; currency: string; onClose: () => void }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const locale = useLocale();
+  const moneyText = useMoneyText();
+  const contribute = useContribute(goal.id);
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  function submit() {
+    const value = amount.replace(/\.$/, ""); // "12." while typing → "12"
+    if (!(Number(value) > 0)) {
+      setError("Enter an amount above zero.");
+      return;
+    }
+    setError(null);
+    contribute.mutate(value, {
+      onSuccess: () => {
+        showToast(`${moneyText(money(value), currency)} added to ${goal.name}`);
+        onClose();
+      },
+      onError: (e) => setError(e instanceof Error ? e.message : "Couldn't add that. Please try again."),
+    });
+  }
+
+  return (
+    <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }}
+        />
+        <View
+          accessibilityViewIsModal
+          style={{
+            backgroundColor: theme.surface,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            paddingHorizontal: 20,
+            paddingTop: 10,
+            paddingBottom: Math.max(insets.bottom, 16) + 8,
+            gap: 14,
+          }}
+        >
+          <View style={{ alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: theme.border }} />
+          <Text accessibilityRole="header" style={[typeScale.title, { color: theme.text }]}>
+            Add to {goal.name}
+          </Text>
+          <AmountInput value={amount} onChange={setAmount} currency={currency} />
+          <View accessibilityRole="radiogroup" accessibilityLabel="Quick amounts" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {QUICK.map((v) => (
+              <Chip
+                key={v}
+                label={formatMoneySafe(money(v), { currency, locale })}
+                selected={amount === v}
+                onPress={() => setAmount(v)}
+              />
+            ))}
+          </View>
+          {error ? <Text style={[typeScale.footnote, { color: theme.expense }]}>{error}</Text> : null}
+          <Text style={[typeScale.footnote, { color: theme.textMuted }]}>
+            Records money set aside for this goal. It doesn&apos;t move money between accounts.
+          </Text>
+          <Button label="Add money" onPress={submit} loading={contribute.isPending} />
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
