@@ -33,6 +33,12 @@ const COLUMN_ALIASES: Record<string, string> = {
   note: "notes",
 };
 
+/**
+ * The import check needs POST /api/v1/settings/import/preview, which the API doesn't serve yet,
+ * and there is no import step after it. Hidden until statement import ships (post-launch).
+ */
+const SHOW_IMPORT_PREVIEW = false;
+
 export default function DataScreen() {
   const theme = useTheme();
   const settings = useSettings();
@@ -160,49 +166,51 @@ export default function DataScreen() {
         ) : null}
       </Card>
 
-      <Card eyebrow="Check before you commit" title="Import (dry run)">
-        <Text style={{ color: theme.textMuted, fontSize: 14, lineHeight: 20 }}>
-          Pick a CSV and this reports exactly what would happen — which rows are valid, which
-          accounts and categories it doesn&apos;t recognise, and which rows look like something
-          you have already recorded.
-        </Text>
-
-        <View
-          style={{
-            flexDirection: "row",
-            gap: 10,
-            padding: 12,
-            borderRadius: 12,
-            backgroundColor: theme.fill,
-          }}
-        >
-          <Ionicons name="information-circle-outline" size={19} color={theme.textMuted} />
-          <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, flex: 1 }}>
-            Nothing is written. This build ships the checker, not the writer — an importer that
-            half-works would quietly mangle years of history, and the damage would surface
-            months later as a total that looks slightly wrong.
+      {SHOW_IMPORT_PREVIEW ? (
+        <Card eyebrow="Check before you commit" title="Import (dry run)">
+          <Text style={{ color: theme.textMuted, fontSize: 14, lineHeight: 20 }}>
+            Pick a CSV and this reports exactly what would happen — which rows are valid, which
+            accounts and categories it doesn&apos;t recognise, and which rows look like something
+            you have already recorded.
           </Text>
-        </View>
 
-        <Button
-          label="Choose a CSV to check"
-          variant="secondary"
-          onPress={() => void onPickImport()}
-          loading={importStatus.kind === "busy" || preview.isPending}
-        />
+          <View
+            style={{
+              flexDirection: "row",
+              gap: 10,
+              padding: 12,
+              borderRadius: 12,
+              backgroundColor: theme.fill,
+            }}
+          >
+            <Ionicons name="information-circle-outline" size={19} color={theme.textMuted} />
+            <Text style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, flex: 1 }}>
+              Nothing is written. This build ships the checker, not the writer — an importer that
+              half-works would quietly mangle years of history, and the damage would surface
+              months later as a total that looks slightly wrong.
+            </Text>
+          </View>
 
-        {importStatus.kind === "error" ? (
-          <Text style={{ color: theme.expense, fontSize: 13 }}>{importStatus.message}</Text>
-        ) : null}
+          <Button
+            label="Choose a CSV to check"
+            variant="secondary"
+            onPress={() => void onPickImport()}
+            loading={importStatus.kind === "busy" || preview.isPending}
+          />
 
-        {preview.isError ? (
-          <Text style={{ color: theme.expense, fontSize: 13 }}>
-            {preview.error instanceof Error ? preview.error.message : "The check failed."}
-          </Text>
-        ) : null}
+          {importStatus.kind === "error" ? (
+            <Text style={{ color: theme.expense, fontSize: 13 }}>{importStatus.message}</Text>
+          ) : null}
 
-        {preview.data ? <PreviewReport data={preview.data} /> : null}
-      </Card>
+          {preview.isError ? (
+            <Text style={{ color: theme.expense, fontSize: 13 }}>
+              {preview.error instanceof Error ? preview.error.message : "The check failed."}
+            </Text>
+          ) : null}
+
+          {preview.data ? <PreviewReport data={preview.data} /> : null}
+        </Card>
+      ) : null}
 
       {Platform.OS === "web" ? (
         <Text style={{ color: theme.textSubtle, fontSize: 12 }}>
