@@ -5,7 +5,7 @@ import { Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { shadow, useTheme } from "../theme/tokens";
+import { gutter, narrow, shadow, useTheme } from "../theme/tokens";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
@@ -16,11 +16,13 @@ const ICONS: Record<string, [idle: keyof typeof Ionicons.glyphMap, active: keyof
   more: ["grid-outline", "grid"],
 };
 
+/** Bar and Add-button height: 64, or 56 on narrow phones so four tabs keep room. */
+const BAR = narrow ? 56 : 64;
 /** Height the floating bar takes from the bottom: tab screens pad their scroll by this. */
-export const TAB_BAR_SPACE = 64 + 12 + 24;
+export const TAB_BAR_SPACE = BAR + 12 + 24;
 
 /**
- * MASTER-v2 floating tab bar: a 64pt capsule 20pt from the edges and 12pt
+ * MASTER-v2 floating tab bar: a 64pt capsule (56 on narrow phones) on the screen margin, 12pt
  * above the home indicator, with the Add button as a separate 64pt accent
  * circle to its right. The route named `addRoute` is not drawn as a tab.
  */
@@ -37,14 +39,14 @@ export function TabBar({
   const bottom = Math.max(insets.bottom, 8) + 12;
 
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 20, right: 20, bottom, flexDirection: "row", gap: 12 }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", left: gutter, right: gutter, bottom, flexDirection: "row", gap: narrow ? 8 : 12 }}>
       <View
         accessibilityRole="tablist"
         style={{
           flex: 1,
-          height: 64,
+          height: BAR,
           flexDirection: "row",
-          padding: 6,
+          padding: narrow ? 4 : 6,
           borderRadius: 999,
           backgroundColor: theme.surface,
           ...shadow.float,
@@ -94,9 +96,9 @@ export function TabBar({
           onAdd();
         }}
         style={({ pressed }) => ({
-          width: 64,
-          height: 64,
-          borderRadius: 32,
+          width: BAR,
+          height: BAR,
+          borderRadius: BAR / 2,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: theme.fab,

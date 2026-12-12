@@ -7,7 +7,7 @@ import { signInSchema } from "@finance/validation";
 
 import { Button } from "../../src/components/Button";
 import { signIn } from "../../src/lib/auth-client";
-import { type as typeScale, useTheme } from "../../src/theme/tokens";
+import { gutter, type as typeScale, useTheme } from "../../src/theme/tokens";
 
 export default function SignInScreen() {
   const theme = useTheme();
@@ -64,7 +64,7 @@ export default function SignInScreen() {
         contentContainerStyle={{
           flexGrow: 1,
           gap: 16,
-          paddingHorizontal: 20,
+          paddingHorizontal: gutter,
           paddingTop: insets.top + 44,
           paddingBottom: Math.max(insets.bottom, 16) + 8,
         }}

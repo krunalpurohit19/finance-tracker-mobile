@@ -24,7 +24,7 @@ import { useRecurring, useUpcomingRecurring } from "../../src/features/recurring
 import { useGoals } from "../../src/features/savings/queries";
 import { useSettings } from "../../src/features/settings/queries";
 import { useSession } from "../../src/lib/auth-client";
-import { type as typeScale, useTheme } from "../../src/theme/tokens";
+import { fit, gutter, type as typeScale, useTheme } from "../../src/theme/tokens";
 
 const HERO_INK = "#E6E4FF";
 
@@ -114,7 +114,7 @@ export default function DashboardScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE + insets.bottom, gap: 12 }}
+      contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: insets.top + 8, paddingBottom: TAB_BAR_SPACE + insets.bottom, gap: 12 }}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refreshAll} tintColor={theme.brandText} />}
     >
       {/* Greeting + trust cue */}
@@ -159,7 +159,7 @@ export default function DashboardScreen() {
           maxFontSizeMultiplier={1.4}
           style={[typeScale.hero, { color: "#fff", marginTop: -4 }]}
         >
-          <Text style={{ fontSize: 26, color: HERO_INK, fontWeight: "600" }}>{safe < 0 ? "−₹" : "₹"}</Text>
+          <Text style={{ fontSize: fit(26), color: HERO_INK, fontWeight: "600" }}>{safe < 0 ? "−₹" : "₹"}</Text>
           {hidden ? "••••••" : fmt(Math.abs(safe)).replace(/^[^\d]+/, "")}
         </Text>
         <Text style={[typeScale.footnote, { color: HERO_INK }]}>
@@ -204,13 +204,13 @@ export default function DashboardScreen() {
 
       {data.unconvertedAccounts.length > 0 ? <UnconvertedNotice data={data} /> : null}
 
-      {/* Bento tiles */}
-      <View style={{ flexDirection: "row", gap: 12 }}>
+      {/* Bento tiles: side by side, stacked when the phone is too narrow for two. */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Total balance. Opens accounts."
           onPress={() => router.push("/accounts")}
-          style={[theme.card, { flex: 1, paddingVertical: 14, paddingHorizontal: 16, gap: 4 }]}
+          style={[theme.card, { flexGrow: 1, flexBasis: 150, paddingVertical: 14, paddingHorizontal: 16, gap: 4 }]}
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <Text style={[typeScale.footnote, { color: theme.textMuted }]}>Total balance</Text>
@@ -225,10 +225,10 @@ export default function DashboardScreen() {
           accessibilityRole="button"
           accessibilityLabel="Net worth. Opens the net worth breakdown."
           onPress={() => router.push("/net-worth")}
-          style={[theme.card, { flex: 1, paddingTop: 14, paddingBottom: 8, paddingHorizontal: 16, gap: 4 }]}
+          style={[theme.card, { flexGrow: 1, flexBasis: 150, paddingTop: 14, paddingBottom: 8, paddingHorizontal: 16, gap: 4 }]}
         >
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={[typeScale.footnote, { color: theme.textMuted }]}>Net worth</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <Text numberOfLines={1} style={[typeScale.footnote, { color: theme.textMuted }]}>Net worth</Text>
             {nwChange != null ? (
               <View style={{ borderRadius: 999, paddingHorizontal: 8, height: 22, justifyContent: "center", backgroundColor: nwChange >= 0 ? theme.incomeSoft : theme.expenseSoft }}>
                 <Text style={{ color: nwChange >= 0 ? theme.income : theme.expense, fontSize: 12, fontWeight: "600" }}>

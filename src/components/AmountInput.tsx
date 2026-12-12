@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Platform, Text, TextInput, View } from "react-native";
 
-import { useTheme } from "../theme/tokens";
+import { fit, useTheme } from "../theme/tokens";
 
 /**
  * What the server accepts: up to 14 integer digits and 4 decimals, one point,
@@ -55,9 +55,9 @@ export function AmountInput({
           numberOfLines={1}
           adjustsFontSizeToFit
           maxFontSizeMultiplier={1.3}
-          style={{ color: value === "" ? theme.textMuted : theme.text, fontSize: 52, lineHeight: 60, fontWeight: "700", letterSpacing: -1, fontVariant: ["tabular-nums"] }}
+          style={{ color: value === "" ? theme.textMuted : theme.text, fontSize: fit(52), lineHeight: fit(60), fontWeight: "700", letterSpacing: -1, fontVariant: ["tabular-nums"] }}
         >
-          <Text style={{ color: theme.textMuted, fontSize: 31, fontWeight: "600" }}>{symbol}</Text>
+          <Text style={{ color: theme.textMuted, fontSize: fit(31), fontWeight: "600" }}>{symbol}</Text>
           {shown}
           {fraction !== undefined ? `.${fraction}` : ""}
         </Text>

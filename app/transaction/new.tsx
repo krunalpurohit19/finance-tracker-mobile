@@ -19,7 +19,7 @@ import { showToast } from "../../src/components/Toast";
 import { useAccounts } from "../../src/features/accounts/queries";
 import { useCategories, useCreateTransaction } from "../../src/features/transactions/queries";
 import { ApiRequestError } from "../../src/lib/api";
-import { useTheme } from "../../src/theme/tokens";
+import { gutter, useTheme } from "../../src/theme/tokens";
 
 type TxType = "EXPENSE" | "INCOME" | "TRANSFER";
 
@@ -302,8 +302,8 @@ function ChipRow({ label, error, children }: { label: string; error?: string | u
         horizontal
         accessibilityLabel={label}
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -20, flexGrow: 0 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 4 }}
+        style={{ marginHorizontal: -gutter, flexGrow: 0 }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 4 }}
         keyboardShouldPersistTaps="handled"
       >
         {children}

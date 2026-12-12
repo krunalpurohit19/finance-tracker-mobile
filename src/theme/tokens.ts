@@ -1,4 +1,4 @@
-import { useColorScheme, type TextStyle, type ViewStyle } from "react-native";
+import { Dimensions, useColorScheme, type TextStyle, type ViewStyle } from "react-native";
 import { useSettings } from "../features/settings/queries";
 
 /**
@@ -9,6 +9,18 @@ import { useSettings } from "../features/settings/queries";
  * action and the active tab. Cards have no border and, in light mode, no shadow:
  * tone alone separates them. Only the floating tab bar and Add button float.
  */
+
+// ── Screen-size adaptation ──────────────────────────────────────────────────
+// ponytail: width is read once at launch, which holds for this portrait-only app.
+// Android split-screen or a Display-size change while the app runs keeps the old
+// value until restart; move to useWindowDimensions if that ever matters.
+const screenWidth = Dimensions.get("window").width;
+/** Under 380dp wide: iPhone SE/mini, compact Androids, or a larger Android "Display size". */
+export const narrow = screenWidth < 380;
+/** Scales a large size for the screen: 1× at 390dp and up, down to 0.82× at 320dp. */
+export const fit = (n: number) => Math.round(n * Math.min(1, Math.max(0.82, screenWidth / 390)));
+/** Screen margin: 20, or 16 on narrow phones. */
+export const gutter = narrow ? 16 : 20;
 
 export const shadow = {
   float: { shadowColor: "#0B0B0F", shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
@@ -135,9 +147,9 @@ export const font = {} as const;
 const tabular: TextStyle["fontVariant"] = ["tabular-nums"];
 /** MASTER-v2 §3 type scale. Every figure uses tabular numerals. */
 export const type = {
-  hero: { fontSize: 44, lineHeight: 48, fontWeight: "700", letterSpacing: -0.9, fontVariant: tabular },
-  largeTitle: { fontSize: 32, lineHeight: 38, fontWeight: "700", letterSpacing: -0.3 },
-  figure: { fontSize: 22, lineHeight: 28, fontWeight: "700", letterSpacing: -0.2, fontVariant: tabular },
+  hero: { fontSize: fit(44), lineHeight: fit(48), fontWeight: "700", letterSpacing: -0.9, fontVariant: tabular },
+  largeTitle: { fontSize: fit(32), lineHeight: fit(38), fontWeight: "700", letterSpacing: -0.3 },
+  figure: { fontSize: fit(22), lineHeight: fit(28), fontWeight: "700", letterSpacing: -0.2, fontVariant: tabular },
   title: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
   amount: { fontSize: 16, fontWeight: "600", fontVariant: tabular },
   body: { fontSize: 17, lineHeight: 24 },

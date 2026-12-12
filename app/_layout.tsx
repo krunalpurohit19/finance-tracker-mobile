@@ -1,5 +1,3 @@
-import "../global.css";
-
 import { useEffect } from "react";
 import { ActivityIndicator, View, useColorScheme } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";

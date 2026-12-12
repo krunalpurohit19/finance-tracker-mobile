@@ -16,7 +16,7 @@ import { TransactionRow, formatDay } from "../../src/components/TransactionRow";
 import { useDashboard, useSpendPace } from "../../src/features/dashboard/queries";
 import { useSettings } from "../../src/features/settings/queries";
 import { useTransactions, type Transaction } from "../../src/features/transactions/queries";
-import { type as typeScale, useTheme } from "../../src/theme/tokens";
+import { gutter, type as typeScale, useTheme } from "../../src/theme/tokens";
 
 /** Group by day, so the list reads as a diary rather than a flat table. */
 function groupByDate(items: Transaction[]) {
@@ -116,7 +116,7 @@ export default function TransactionsScreen() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: insets.top + 12, paddingBottom: TAB_BAR_SPACE + insets.bottom, gap: 12 }}
+      contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: insets.top + 12, paddingBottom: TAB_BAR_SPACE + insets.bottom, gap: 12 }}
       data={groups}
       keyExtractor={(group) => group.date}
       keyboardShouldPersistTaps="handled"

@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { formatMoney, isNegative, isZero, type Money } from "@finance/domain";
 
 import { useSettings } from "../features/settings/queries";
-import { useTheme } from "../theme/tokens";
+import { fit, useTheme } from "../theme/tokens";
 
 type Tone = "auto" | "income" | "expense" | "neutral";
 
@@ -19,7 +19,7 @@ interface AmountProps {
   showSign?: boolean;
 }
 
-const SIZES = { sm: 16, md: 17, lg: 22, xl: 36, hero: 44 } as const;
+const SIZES = { sm: 16, md: 17, lg: fit(22), xl: fit(36), hero: fit(44) } as const;
 
 // ─── Hide amounts ────────────────────────────────────────────────────────────
 // One switch for the whole app (the eye on the Home hero), remembered across

@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, Text } from "react-native";
 
-import { useTheme } from "../theme/tokens";
+import { gutter, useTheme } from "../theme/tokens";
 
 export function Chip({
   label,
@@ -62,8 +62,8 @@ export function ChipGroup<T extends string>({
       showsHorizontalScrollIndicator={false}
       // Negative margin lets the shelf run to the screen edge; padding keeps
       // the first chip on the grid and leaves room for the card shadow.
-      style={{ marginHorizontal: -20, flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 4 }}
+      style={{ marginHorizontal: -gutter, flexGrow: 0 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 4 }}
       keyboardShouldPersistTaps="handled"
     >
       {options.map((option) => (

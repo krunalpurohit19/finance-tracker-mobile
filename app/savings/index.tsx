@@ -26,7 +26,7 @@ import { showToast } from "../../src/components/Toast";
 import { GoalRing } from "../../src/components/charts/GoalRing";
 import { ScreenSkeleton } from "../../src/components/Skeleton";
 import { useContribute, useGoals, useSavings, type Goal } from "../../src/features/savings/queries";
-import { type as typeScale, useTheme } from "../../src/theme/tokens";
+import { gutter, type as typeScale, useTheme } from "../../src/theme/tokens";
 
 /** "2026-12" or "2026-12-31" → "Dec 2026". */
 function monthLabel(date: string): string {
@@ -277,7 +277,7 @@ function AddMoneySheet({ goal, currency, onClose }: { goal: Goal; currency: stri
             backgroundColor: theme.surface,
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
-            paddingHorizontal: 20,
+            paddingHorizontal: gutter,
             paddingTop: 10,
             paddingBottom: Math.max(insets.bottom, 16) + 8,
             gap: 14,

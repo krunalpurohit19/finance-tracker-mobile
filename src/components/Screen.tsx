@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Text, View, type ScrollViewProps } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TAB_BAR_SPACE } from "./TabBar";
-import { type as typeScale, useTheme } from "../theme/tokens";
+import { gutter, type as typeScale, useTheme } from "../theme/tokens";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -48,7 +48,7 @@ export function Screen({ children, scroll = true, footer, title, titleAccessory,
   ) : null;
 
   const padding = {
-    paddingHorizontal: 20,
+    paddingHorizontal: gutter,
     paddingTop: chrome ? insets.top + (tab ? 12 : 4) : 16,
     paddingBottom: tab ? TAB_BAR_SPACE + insets.bottom : 32,
     gap: 12,
@@ -68,12 +68,12 @@ export function Screen({ children, scroll = true, footer, title, titleAccessory,
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>
-          {head ? <View style={{ paddingHorizontal: 20, paddingTop: padding.paddingTop }}>{head}</View> : null}
+          {head ? <View style={{ paddingHorizontal: gutter, paddingTop: padding.paddingTop }}>{head}</View> : null}
           {children}
         </View>
       )}
       {footer ? (
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>{footer}</View>
+        <View style={{ paddingHorizontal: gutter, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>{footer}</View>
       ) : null}
     </View>
   );
